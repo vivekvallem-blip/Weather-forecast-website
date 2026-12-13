@@ -1,4 +1,4 @@
-const API_KEY = "YOUR_OPENWEATHER_API_KEY";
+const API_BASE_URL = "https://weather-forecast-website-5aq9.onrender.com";
 
 const searchForm = document.getElementById("searchForm");
 const cityInput = document.getElementById("cityInput");
@@ -42,38 +42,34 @@ async function getWeather(city) {
 
     try {
         const currentURL =
-            `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`;
+            `${API_BASE_URL}/api/weather?city=${encodeURIComponent(city)}`;
 
         const forecastURL =
-            `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`;
+            `${API_BASE_URL}/api/forecast?city=${encodeURIComponent(city)}`;
 
         const [currentResponse, forecastResponse] = await Promise.all([
             fetch(currentURL),
             fetch(forecastURL)
         ]);
 
+        const currentData = await currentResponse.json();
+        const forecastData = await forecastResponse.json();
+
         if (!currentResponse.ok) {
             if (currentResponse.status === 404) {
                 throw new Error("City not found. Please enter a valid city name.");
             }
 
-            if (currentResponse.status === 401) {
-                throw new Error("Invalid or inactive API key. Please check your API key.");
-            }
-
-            throw new Error("Unable to fetch weather data. Please try again.");
+            throw new Error(
+                currentData.message || "Unable to fetch weather data."
+            );
         }
 
         if (!forecastResponse.ok) {
-            if (forecastResponse.status === 401) {
-                throw new Error("API key is not active yet. Please try again later.");
-            }
-
-            throw new Error("Unable to fetch forecast data.");
+            throw new Error(
+                forecastData.message || "Unable to fetch forecast data."
+            );
         }
-
-        const currentData = await currentResponse.json();
-        const forecastData = await forecastResponse.json();
 
         displayCurrentWeather(currentData);
         displayForecast(forecastData);
@@ -82,7 +78,11 @@ async function getWeather(city) {
         welcomeMessage.classList.add("hidden");
 
     } catch (error) {
-        showError(error.message);
+        showError(
+            error.message === "Failed to fetch"
+                ? "Unable to connect to weather server. Please try again."
+                : error.message
+        );
     } finally {
         showLoading(false);
     }
@@ -140,11 +140,11 @@ function displayForecast(data) {
     forecastDays.forEach(day => {
         const date = new Date(day.dt_txt);
 
-       const dayName = date.toLocaleDateString("en-IN", {
-    weekday: "short",
-    day: "2-digit",
-    month: "short"
-});
+        const dayName = date.toLocaleDateString("en-IN", {
+            weekday: "short",
+            day: "2-digit",
+            month: "short"
+        });
 
         const icon = day.weather[0].icon;
         const description = day.weather[0].description;
